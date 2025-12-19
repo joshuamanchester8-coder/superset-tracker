@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>Superset Tracker</title>
+  <style>
+    :root{
+      --bg:#000; --card:#121212; --card2:#0a0a0a; --txt:#fff; --muted:#8a8a8a;
+      --accent:#4CAF50; --accent2:#2E7D32; --input:#1e1e1e; --border:#222;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:92px}
+    .top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+    .title{color:var(--accent);font-weight:900;font-size:18px}
+    .ver{color:var(--muted);font-weight:700;font-size:12px}
+    .tabs{display:flex;gap:10px;padding:0 16px 10px}
+    .tab{flex:1;text-align:center;padding:10px 0;border-radius:22px;border:1px solid #333;background:var(--input);color:var(--muted);font-weight:800;cursor:pointer}
+    .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .actions{display:flex;gap:10px;padding:0 16px 10px}
+    .btn{flex:1;padding:10px 0;border-radius:12px;border:1px solid #333;background:var(--input);color:var(--accent);font-weight:900;cursor:pointer}
+    .wrap{padding:0 16px 20px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:10px 0}
+    .head{display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:10px 14px}
+    .head .h{color:var(--accent);font-weight:900}
+    .timer{border:1px solid #2a2a2a;border-radius:10px;padding:6px 10px;text-align:center;cursor:pointer}
+    .timer .big{font-weight:900}
+    .timer .small{color:var(--muted);font-size:10px;margin-top:2px}
+    .row{padding:14px;border-top:1px solid var(--border)}
+    .rowTop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .name{font-weight:900}
+    .sub{color:var(--muted);margin-top:6px}
+    .link{color:var(--accent);font-weight:900;margin-top:8px;cursor:pointer;display:inline-block}
+    .beat{color:var(--accent2);font-weight:900;margin-top:8px}
+    .check{width:54px;height:54px;border-radius:12px;border:1px solid #333;background:var(--input);color:var(--accent);font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+    .check.done{background:var(--accent);border-color:var(--accent);color:#fff}
+    .inputs{display:flex;gap:10px;margin-top:12px}
+    input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:var(--input);color:var(--txt);font-size:16px;outline:none}
+    input:focus{border-color:var(--accent)}
+    .reps{width:110px;text-align:center}
+    .saveHint{margin-top:10px;text-align:center;color:var(--muted);border:1px solid #222;background:#0e0e0e;padding:10px;border-radius:10px;font-weight:700}
+    .footer{position:fixed;left:0;right:0;bottom:18px;display:flex;justify-content:center;pointer-events:none}
+    .pill{pointer-events:auto;background:var(--accent);border:none;color:#fff;font-weight:900;font-size:16px;padding:12px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,.55);cursor:pointer}
+    dialog{border:none;border-radius:14px;background:#0d0d0d;color:#fff;width:min(520px,92vw);padding:0}
+    .dlgHead{padding:12px 14px;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center}
+    .dlgBody{padding:14px;white-space:pre-wrap;color:#ddd;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+    .x{cursor:pointer;color:var(--muted);font-weight:900}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">Superset Tracker</div>
+    <div class="ver">v1.0</div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="actions">
+    <button class="btn" id="exportCsv">Export CSV</button>
+    <button class="btn" id="backup">Backup</button>
+    <button class="btn" id="restore">Restore</button>
+  </div>
+
+  <div class="wrap" id="app"></div>
+
+  <div class="footer">
+    <button class="pill" id="resetChecks">Reset Checks</button>
+  </div>
+
+  <dialog id="dlg">
+    <div class="dlgHead">
+      <div id="dlgTitle" style="font-weight:900;color:var(--accent)"></div>
+      <div class="x" id="dlgClose">✕</div>
+    </div>
+    <div class="dlgBody" id="dlgBody"></div>
+  </dialog>
+
+<script>
+/* ==========================
+   EDIT WORKOUT HERE
+========================== */
+const WORKOUT = {
+  1: [
+    { title:"Chest & Back", id:"d1_s1", exercises:[
+      { name:"DB Bench", id:"d1_ex1" }, { name:"DB Row", id:"d1_ex2" }
+    ]},
+    { title:"Legs & Shoulders", id:"d1_s2", exercises:[
+      { name:"Goblet Squat", id:"d1_ex3" }, { name:"DB Press", id:"d1_ex4" }
+    ]},
+    { title:"Hinge & Core", id:"d1_s3", exercises:[
+      { name:"RDL", id:"d1_ex5" }, { name:"Plank (sec)", id:"d1_ex6" }
+    ]},
+  ],
+  2: [
+    { title:"Upper & Mid", id:"d2_s1", exercises:[
+      { name:"Incline DB", id:"d2_ex1" }, { name:"Cable Row", id:"d2_ex2" }
+    ]},
+    { title:"Legs & Delts", id:"d2_s2", exercises:[
+      { name:"Leg Press", id:"d2_ex3" }, { name:"Arnold Press", id:"d2_ex4" }
+    ]},
+    { title:"Accessory", id:"d2_s3", exercises:[
+      { name:"Chest Fly", id:"d2_ex5" }, { name:"Hammer Curl", id:"d2_ex6" }
+    ]},
+    { title:"Triceps", id:"d2_s4", exercises:[
+      { name:"Skullcrushers", id:"d2_ex7" }, { name:"Rope Pushdown", id:"d2_ex8" }
+    ]},
+  ],
+  3: [
+    { title:"Power", id:"d3_s1", exercises:[
+      { name:"BB Bench", id:"d3_ex1" }, { name:"Lat Pulldown", id:"d3_ex2" }
+    ]},
+    { title:"Legs & Arms", id:"d3_s2", exercises:[
+      { name:"Squat/Lunge", id:"d3_ex3" }, { name:"Preacher Curl", id:"d3_ex4" }
+    ]},
+    { title:"Delts & Tri", id:"d3_s3", exercises:[
+      { name:"Lat Raises", id:"d3_ex5" }, { name:"Tri Ext", id:"d3_ex6" }
+    ]},
+    { title:"Burnout", id:"d3_s4", exercises:[
+      { name:"Chest Fly", id:"d3_ex7" }, { name:"Plank (sec)", id:"d3_ex8" }
+    ]},
+  ]
+};
+
+const LS_KEY = "sst_logs_v1";     // all logs
+const LS_CHECKS = "sst_checks_v1";// completion map
+const LS_DAY = "sst_day_v1";
+const DEFAULT_TIMER = 90;
+
+let currentDay = Number(localStorage.getItem(LS_DAY) || 1);
+let timerState = {}; // supersetId -> {remaining, running, initial}
+let tick = null;
+
+const dlg = document.getElementById("dlg");
+document.getElementById("dlgClose").onclick = () => dlg.close();
+
+function getLogs(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); }
+  catch { return []; }
+}
+function setLogs(logs){ localStorage.setItem(LS_KEY, JSON.stringify(logs)); }
+function getChecks(){
+  try { return JSON.parse(localStorage.getItem(LS_CHECKS) || "{}"); }
+  catch { return {}; }
+}
+function setChecks(map){ localStorage.setItem(LS_CHECKS, JSON.stringify(map)); }
+
+function fmtLast(entry){
+  if(!entry) return "--";
+  const w = (entry.weight||"").trim() || "-";
+  const r = (entry.reps||"").toString().trim() || "-";
+  return `${w} x ${r}`;
+}
+
+function lastForExercise(exId){
+  const logs = getLogs();
+  for (let i=logs.length-1;i>=0;i--){
+    if(logs[i].exercise_id === exId) return logs[i];
+  }
+  return null;
+}
+
+function historyForExercise(exId, limit=20){
+  const logs = getLogs().filter(l => l.exercise_id === exId);
+  const slice = logs.slice(Math.max(0, logs.length - limit)).reverse();
+  return slice;
+}
+
+function suggestBeat(last){
+  if(!last) return "Enter your first set.";
+  const w = parseFloat(last.weight);
+  const r = parseInt(last.reps,10);
+  const wOk = Number.isFinite(w);
+  const rOk = Number.isFinite(r);
+  if(!wOk && !rOk) return "Beat last time (more time/reps).";
+  if(!rOk && wOk) return "Try +5 lbs if form is clean.";
+  if(rOk && !wOk) return "Try +1 rep (or +5 sec).";
+  if(r >= 12) return `Beat: +5 lbs (keep reps ≥ ${Math.max(8, r-2)}).`;
+  return `Beat: ${w} x ${r+1} (or +5 lbs same reps).`;
+}
+
+function saveLog({exercise_id, exercise_name, weight, reps, day, superset_id}){
+  const logs = getLogs();
+  logs.push({
+    exercise_id, exercise_name,
+    weight: (weight||"").trim(),
+    reps: (reps||"").toString().trim(),
+    day, superset_id,
+    ts: Date.now()
+  });
+  setLogs(logs);
+}
+
+function ensureTicker(){
+  if(tick) return;
+  tick = setInterval(() => {
+    let changed = false;
+    for(const sid of Object.keys(timerState)){
+      const t = timerState[sid];
+      if(t.running && t.remaining > 0){
+        t.remaining -= 1;
+        changed = true;
+        if(t.remaining <= 0){
+          t.remaining = 0;
+          t.running = false;
+        }
+      }
+    }
+    if(changed) render();
+  }, 1000);
+}
+
+function timerLabel(sid){
+  const t = timerState[sid];
+  if(!t) return "90s";
+  if(t.remaining === 0) return "Done";
+  return `${t.remaining}s`;
+}
+
+function renderTabs(){
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  [1,2,3].forEach(d => {
+    const b = document.createElement("div");
+    b.className = "tab" + (currentDay===d ? " active":"");
+    b.textContent = "Day " + d;
+    b.onclick = () => {
+      currentDay = d;
+      localStorage.setItem(LS_DAY, String(d));
+      render();
+    };
+    tabs.appendChild(b);
+  });
+}
+
+function render(){
+  renderTabs();
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const checks = getChecks();
+  const supersets = WORKOUT[currentDay] || [];
+
+  supersets.forEach(set => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const head = document.createElement("div");
+    head.className = "head";
+    const h = document.createElement("div");
+    h.className = "h";
+    h.textContent = set.title;
+
+    const timer = document.createElement("div");
+    timer.className = "timer";
+    const big = document.createElement("div");
+    big.className = "big";
+    big.textContent = timerLabel(set.id);
+    big.style.color = (timerState[set.id]?.remaining===0) ? "var(--accent)" : "var(--txt)";
+    const small = document.createElement("div");
+    small.className = "small";
+    small.textContent = "tap=start | hold=pause";
+    timer.appendChild(big); timer.appendChild(small);
+
+    timer.onclick = () => {
+      timerState[set.id] = { remaining: DEFAULT_TIMER, running: true, initial: DEFAULT_TIMER };
+      ensureTicker();
+      render();
+    };
+    timer.oncontextmenu = (e)=>e.preventDefault();
+    timer.ontouchstart = (e) => {
+      timer._t = setTimeout(() => {
+        const t = timerState[set.id] || { remaining: DEFAULT_TIMER, running:false, initial:DEFAULT_TIMER };
+        t.running = !t.running;
+        timerState[set.id] = t;
+        render();
+      }, 450);
+    };
+    timer.ontouchend = () => clearTimeout(timer._t);
+
+    head.appendChild(h); head.appendChild(timer);
+    card.appendChild(head);
+
+    set.exercises.forEach((ex, idx) => {
+      const letter = idx===0 ? "A" : "B";
+      const last = lastForExercise(ex.id);
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const top = document.createElement("div");
+      top.className = "rowTop";
+
+      const left = document.createElement("div");
+      left.style.flex = "1";
+      left.style.paddingRight = "10px";
+
+      const nm = document.createElement("div");
+      nm.className = "name";
+      nm.textContent = `${letter}. ${ex.name}`;
+      left.appendChild(nm);
+
+      const sub = document.createElement("div");
+      sub.className = "sub";
+      sub.textContent = `Last: ${fmtLast(last)}`;
+      left.appendChild(sub);
+
+      const link = document.createElement("div");
+      link.className = "link";
+      link.textContent = "View history →";
+      link.onclick = () => {
+        const hist = historyForExercise(ex.id, 20);
+        const lines = hist.map(h => {
+          const d = new Date(h.ts);
+          const stamp = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+          return `${stamp} — ${h.weight||"-"} x ${h.reps||"-"}`;
+        });
+        document.getElementById("dlgTitle").textContent = `${ex.name} — History (last 20)`;
+        document.getElementById("dlgBody").textContent = lines.length ? lines.join("\n") : "No history yet.";
+        dlg.showModal();
+      };
+      left.appendChild(link);
+
+      const beat = document.createElement("div");
+      beat.className = "beat";
+      beat.textContent = suggestBeat(last);
+      left.appendChild(beat);
+
+      const check = document.createElement("div");
+      const done = !!checks[ex.id];
+      check.className = "check" + (done ? " done":"");
+      check.textContent = "✓";
+      check.onclick = () => {
+        // toggle completion
+        const map = getChecks();
+        map[ex.id] = !map[ex.id];
+        setChecks(map);
+
+        // auto-save + start timer when checking ON
+        if(map[ex.id]){
+          const w = row.querySelector("input[data-w]").value;
+          const r = row.querySelector("input[data-r]").value;
+          if(w || r){
+            saveLog({exercise_id: ex.id, exercise_name: ex.name, weight: w, reps: r, day: currentDay, superset_id: set.id});
+          }
+          timerState[set.id] = { remaining: DEFAULT_TIMER, running: true, initial: DEFAULT_TIMER };
+          ensureTicker();
+        }
+        render();
+      };
+
+      top.appendChild(left);
+      top.appendChild(check);
+      row.appendChild(top);
+
+      const inputs = document.createElement("div");
+      inputs.className = "inputs";
+      const wIn = document.createElement("input");
+      wIn.placeholder = "weight (lbs)";
+      wIn.setAttribute("data-w","1");
+      const rIn = document.createElement("input");
+      rIn.placeholder = "reps";
+      rIn.className = "reps";
+      rIn.type = "number";
+      rIn.setAttribute("data-r","1");
+
+      // Keep last typed values per exercise during session
+      wIn.value = sessionStorage.getItem("w_"+ex.id) || "";
+      rIn.value = sessionStorage.getItem("r_"+ex.id) || "";
+      wIn.oninput = ()=>sessionStorage.setItem("w_"+ex.id, wIn.value);
+      rIn.oninput = ()=>sessionStorage.setItem("r_"+ex.id, rIn.value);
+
+      inputs.appendChild(wIn);
+      inputs.appendChild(rIn);
+      row.appendChild(inputs);
+
+      const hint = document.createElement("div");
+      hint.className = "saveHint";
+      hint.textContent = "Tip: Enter numbers → hit ✓ to auto-save + start 90s timer.";
+      row.appendChild(hint);
+
+      card.appendChild(row);
+    });
+
+    app.appendChild(card);
+  });
+}
+
+document.getElementById("resetChecks").onclick = () => {
+  setChecks({});
+  render();
+};
+
+document.getElementById("exportCsv").onclick = () => {
+  const logs = getLogs();
+  const header = "date,exercise_id,exercise_name,weight,reps,day,superset_id,ts";
+  const lines = logs.map(r => {
+    const d = new Date(r.ts).toISOString();
+    const n = (r.exercise_name||"").replaceAll('"','""');
+    const w = (r.weight||"").replaceAll('"','""');
+    const reps = (r.reps||"").replaceAll('"','""');
+    return `${d},${r.exercise_id},"${n}","${w}","${reps}",${r.day},${r.superset_id},${r.ts}`;
+  });
+  const csv = [header, ...lines].join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `superset_logs_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("backup").onclick = () => {
+  const payload = { version:1, exportedAt:Date.now(), workout:WORKOUT, logs:getLogs() };
+  const blob = new Blob([JSON.stringify(payload)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `superset_backup_${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("restore").onclick = async () => {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "application/json";
+  inp.onchange = async () => {
+    const file = inp.files?.[0];
+    if(!file) return;
+    const text = await file.text();
+    let payload;
+    try { payload = JSON.parse(text); } catch { alert("Invalid JSON"); return; }
+    if(!payload?.logs || !Array.isArray(payload.logs)){ alert("Backup missing logs"); return; }
+
+    if(!confirm(`Import ${payload.logs.length} entries into your current database? (It won't delete existing)`)) return;
+
+    const merged = getLogs().concat(payload.logs);
+    setLogs(merged);
+    alert("Restore complete.");
+    render();
+  };
+  inp.click();
+};
+
+render();
+</script>
+</body>
+</html>
